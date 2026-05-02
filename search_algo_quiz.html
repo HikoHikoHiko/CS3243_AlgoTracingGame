@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search Algorithm Quiz</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;800&display=swap');
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #eeece8;
+    --text: #1a1a18;
+    --text2: #6b6a64;
+    --text3: #9e9c96;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --info-bg: #e6f1fb;
+    --info: #185fa5;
+    --success-bg: #eaf3de;
+    --success: #3b6d11;
+    --warn-bg: #faeeda;
+    --warn: #854f0b;
+    --danger-bg: #fcebeb;
+    --danger: #a32d2d;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --ff: 'Syne', sans-serif;
+    --fm: 'JetBrains Mono', monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c;
+      --bg2: #282826;
+      --bg3: #323230;
+      --text: #e8e6de;
+      --text2: #9e9c96;
+      --text3: #6b6a64;
+      --border: rgba(255,255,255,0.10);
+      --border2: rgba(255,255,255,0.20);
+      --info-bg: #0c2f52;
+      --info: #85b7eb;
+      --success-bg: #173404;
+      --success: #97c459;
+      --warn-bg: #412402;
+      --warn: #ef9f27;
+      --danger-bg: #501313;
+      --danger: #f09595;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--ff);
+    background: var(--bg3);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  #app {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .app-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .app-subtitle {
+    font-size: 12px;
+    color: var(--text2);
+    font-family: var(--fm);
+    margin-top: 2px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--text2);
+    margin-bottom: 10px;
+  }
+
+  /* Badge */
+  .badge {
+    display: inline-block;
+    font-family: var(--fm);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .badge-info    { background: var(--info-bg);    color: var(--info);    }
+  .badge-success { background: var(--success-bg); color: var(--success); }
+  .badge-warn    { background: var(--warn-bg);    color: var(--warn);    }
+  .badge-danger  { background: var(--danger-bg);  color: var(--danger);  }
+
+  /* Graph canvas */
+  .graph-wrap {
+    position: relative;
+    height: 280px;
+    background: var(--bg2);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    margin-bottom: 12px;
+    border: 0.5px solid var(--border);
+  }
+  .graph-wrap svg { width: 100%; height: 100%; }
+  .g-edge { stroke: var(--border2); stroke-width: 1.5; fill: none; }
+  .g-edgelabel {
+    fill: var(--text2);
+    font-family: var(--fm);
+    font-size: 10px;
+    text-anchor: middle;
+  }
+  .g-node circle {
+    fill: var(--bg);
+    stroke: var(--border2);
+    stroke-width: 1.5;
+    transition: all .25s;
+  }
+  .g-node text {
+    fill: var(--text);
+    font-family: var(--fm);
+    font-size: 12px;
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+  .g-node.start circle  { fill: #1D9E75; stroke: #0F6E56; }
+  .g-node.start text    { fill: #fff; }
+  .g-node.goal circle   { fill: #E24B4A; stroke: #A32D2D; }
+  .g-node.goal text     { fill: #fff; }
+  .g-node.visited circle{ fill: #534AB7; stroke: #3C3489; }
+  .g-node.visited text  { fill: #fff; }
+  .g-node.frontier circle { fill: #EF9F27; stroke: #BA7517; stroke-width: 2.5; }
+  .g-node.frontier text  { fill: #fff; }
+  .g-node.current circle {
+    fill: #D85A30; stroke: #993C1D; stroke-width: 3;
+    filter: drop-shadow(0 0 6px rgba(216,90,48,0.55));
+  }
+  .g-node.current text  { fill: #fff; }
+  .g-hlabel {
+    fill: var(--text3);
+    font-family: var(--fm);
+    font-size: 9px;
+    text-anchor: middle;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    font-family: var(--fm);
+    color: var(--text2);
+    margin-bottom: 12px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%; display: inline-block; flex-shrink: 0;
+  }
+  .dot-start   { background: #1D9E75; }
+  .dot-goal    { background: #E24B4A; }
+  .dot-visited { background: #534AB7; }
+  .dot-frontier{ background: #EF9F27; }
+  .dot-current { background: #D85A30; }
+
+  /* Algo grid */
+  .algo-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .algo-btn {
+    font-family: var(--fm);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 10px 6px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    background: var(--bg2);
+    color: var(--text2);
+    cursor: pointer;
+    text-align: center;
+    transition: all .15s;
+    line-height: 1.4;
+  }
+  .algo-btn .algo-name { font-size: 13px; font-weight: 700; display: block; color: var(--text); }
+  .algo-btn:hover {
+    background: var(--bg);
+    color: var(--text);
+    border-color: var(--border2);
+    transform: translateY(-1px);
+  }
+  .algo-btn.active {
+    background: var(--info-bg);
+    color: var(--info);
+    border-color: var(--info);
+  }
+  .algo-btn.active .algo-name { color: var(--info); }
+
+  /* DS choices */
+  .ds-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .ds-btn {
+    font-family: var(--fm);
+    font-size: 11px;
+    padding: 8px 10px;
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg2);
+    color: var(--text);
+    cursor: pointer;
+    transition: all .15s;
+    text-align: left;
+  }
+  .ds-btn:hover { background: var(--info-bg); color: var(--info); border-color: var(--info); }
+  .ds-btn.chosen { background: var(--info-bg); color: var(--info); border-color: var(--info); }
+
+  /* Quiz layout */
+  .quiz-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .q-box {
+    background: var(--bg2);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    border: 0.5px solid var(--border);
+  }
+  .q-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 8px;
+  }
+  .q-hint { font-size: 10px; color: var(--text3); margin-top: 6px; }
+
+  /* Node chips */
+  .node-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .node-chip {
+    font-family: var(--fm);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border: 0.5px solid var(--border2);
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all .15s;
+    background: var(--bg);
+    user-select: none;
+  }
+  .node-chip:hover { border-color: var(--info); color: var(--info); }
+  .node-chip.chosen { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+
+  /* Frontier input */
+  .frontier-input {
+    width: 100%;
+    font-family: var(--fm);
+    font-size: 12px;
+    padding: 8px 12px;
+    border: 0.5px solid var(--border2);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s;
+  }
+  .frontier-input:focus { border-color: var(--info); }
+
+  /* Toast */
+  .toast {
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    display: none;
+    margin-bottom: 10px;
+  }
+  .toast.show  { display: block; }
+  .toast.ok    { background: var(--success-bg); color: var(--success); }
+  .toast.err   { background: var(--danger-bg);  color: var(--danger);  }
+  .toast.warn  { background: var(--warn-bg);    color: var(--warn);    }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    font-family: var(--fm);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 9px 18px;
+    border: 0.5px solid var(--border2);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .btn:hover { background: var(--bg2); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .btn-primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: transparent;
+  }
+  .btn-primary:hover { opacity: .85; background: var(--text); }
+  .btn-warn   { background: var(--warn-bg);   color: var(--warn);   border-color: var(--warn);   }
+  .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+
+  /* Summary */
+  .sum-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 13px;
+  }
+  .sum-icon { width: 20px; text-align: center; flex-shrink: 0; font-size: 16px; }
+  .sum-detail { font-family: var(--fm); font-size: 11px; color: var(--text2); margin-top: 3px; }
+
+  /* Mode info */
+  .mode-info {
+    font-size: 12px;
+    color: var(--text2);
+    font-style: italic;
+    background: var(--bg2);
+    border-left: 3px solid var(--info);
+    padding: 8px 12px;
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 10px;
+  }
+
+  /* Iter header */
+  .iter-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .iter-num {
+    font-size: 28px;
+    font-weight: 800;
+    font-family: var(--ff);
+    line-height: 1;
+  }
+  .iter-sub { font-size: 12px; color: var(--text2); }
+
+  /* Score ring display */
+  .score-display {
+    text-align: center;
+    padding: 20px;
+  }
+  .score-big {
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .score-label { font-size: 14px; color: var(--text2); margin-top: 4px; }
+
+  /* AB special */
+  .ab-info {
+    font-family: var(--fm);
+    font-size: 11px;
+    background: var(--bg2);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+  .ab-info b { color: var(--text); }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .algo-grid { grid-template-columns: repeat(2, 1fr); }
+    .quiz-grid { grid-template-columns: 1fr; }
+    .ds-grid   { grid-template-columns: 1fr; }
+  }
+
+  code {
+    font-family: var(--fm);
+    background: var(--bg2);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+  /* Progress bar */
+  .progress-bar {
+    height: 3px;
+    background: var(--bg2);
+    border-radius: 2px;
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--info);
+    border-radius: 2px;
+    transition: width .3s ease;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ===== PHASE 0: ALGO SELECT ===== -->
+  <div id="screen-select">
+    <div class="app-header">
+      <div>
+        <div class="app-title">Search Algorithm Quiz</div>
+        <div class="app-subtitle">BFS · DFS · UCS · A* · Greedy · α-β · DLS · IDS</div>
+      </div>
+      <span class="badge badge-warn">Select Algorithm</span>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Random Graph — Start: <span id="lbl-start">?</span> → Goal: <span id="lbl-goal">?</span></div>
+      <div class="graph-wrap"><svg id="graph-svg0"></svg></div>
+      <div class="legend">
+        <span class="legend-item"><i class="dot dot-start"></i>Start</span>
+        <span class="legend-item"><i class="dot dot-goal"></i>Goal</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-new-graph">New Graph ↻</button>
+        <span style="font-size:11px;color:var(--text3);font-family:var(--fm)">Edge weights &amp; heuristics h() shown after algorithm pick</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Choose Algorithm</div>
+      <div class="algo-grid" id="algo-grid"></div>
+      <button class="btn btn-primary" id="btn-start" disabled>Start Quiz →</button>
+    </div>
+  </div>
+
+  <!-- ===== PHASE 1: ITERATION QUIZ ===== -->
+  <div id="screen-iter" style="display:none">
+    <div class="app-header">
+      <div>
+        <div class="app-title" id="iter-title">BFS Quiz</div>
+        <div class="app-subtitle" id="iter-subtitle">Graph: A → G</div>
+      </div>
+      <span class="badge badge-info" id="iter-badge">Iter 1</span>
+    </div>
+
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+
+    <div class="card" style="padding-bottom:10px">
+      <div class="card-title">Current State — Frontier shown in <span style="color:#EF9F27;font-weight:700">orange</span>, Visited in <span style="color:#534AB7;font-weight:700">purple</span>, Current pop in <span style="color:#D85A30;font-weight:700">red</span></div>
+      <div class="graph-wrap" style="height:260px"><svg id="graph-svg1"></svg></div>
+      <div class="legend">
+        <span class="legend-item"><i class="dot dot-start"></i>Start</span>
+        <span class="legend-item"><i class="dot dot-goal"></i>Goal</span>
+        <span class="legend-item"><i class="dot dot-visited"></i>Visited</span>
+        <span class="legend-item"><i class="dot dot-frontier"></i>Frontier</span>
+        <span class="legend-item"><i class="dot dot-current"></i>Just Popped</span>
+      </div>
+    </div>
+
+    <div class="mode-info" id="mode-info"></div>
+    <div id="toast" class="toast"></div>
+
+    <!-- DS question (first iter only) -->
+    <div id="ds-section" class="card" style="display:none">
+      <div class="card-title">Step 0 — Data Structure</div>
+      <p style="font-size:13px;margin-bottom:10px">What data structure does <b id="ds-algo-name">this algorithm</b> use for the frontier?</p>
+      <div class="ds-grid" id="ds-choices"></div>
+    </div>
+
+    <!-- AB special display -->
+    <div id="ab-panel" class="card" style="display:none">
+      <div class="card-title">Alpha-Beta State</div>
+      <div class="ab-info" id="ab-info"></div>
+    </div>
+
+    <div class="card">
+      <div class="iter-header">
+        <div class="iter-num" id="iter-num">1</div>
+        <div class="iter-sub">Answer all three questions, then click Check.</div>
+      </div>
+
+      <div class="quiz-grid">
+        <div class="q-box">
+          <div class="q-label">① Which node is popped (expanded)?</div>
+          <div class="node-chips" id="pop-choices"></div>
+        </div>
+        <div class="q-box">
+          <div class="q-label">② Which node(s) are pushed to frontier?</div>
+          <div class="node-chips" id="push-choices"></div>
+          <div class="q-hint">Toggle all that apply. Leave all unselected if none.</div>
+        </div>
+      </div>
+
+      <div class="q-box" style="margin-bottom:12px">
+        <div class="q-label">③ Frontier contents after this step (ordered, comma-separated)</div>
+        <input class="frontier-input" id="frontier-input" placeholder="e.g.  B,C,D   or   B(3),C(5)   or   B(f=4),D(f=7)">
+        <div class="q-hint" id="frontier-hint">Enter node names. For UCS/A*/Greedy/DLS include cost/value in parens.</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-check">Check Answer ✓</button>
+        <button class="btn btn-warn" id="btn-skip">Show Answer ⤼</button>
+        <button class="btn btn-danger" id="btn-quit">End &amp; Review</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PHASE 2: SUMMARY ===== -->
+  <div id="screen-summary" style="display:none">
+    <div class="app-header">
+      <div>
+        <div class="app-title">Quiz Complete!</div>
+        <div class="app-subtitle" id="sum-subtitle"></div>
+      </div>
+      <span class="badge badge-success" id="score-badge">0/0</span>
+    </div>
+
+    <div class="card">
+      <div class="score-display">
+        <div class="score-big" id="score-big">0</div>
+        <div class="score-label" id="score-label">correct answers</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Detailed Review</div>
+      <div id="sum-body"></div>
+    </div>
+
+    <div class="btn-row" style="margin-top:4px">
+      <button class="btn btn-primary" id="btn-restart">New Game ↺</button>
+      <button class="btn" id="btn-same-algo">Same Algorithm, New Graph ↻</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA & CONFIG
+// ============================================================
+const ALGOS = [
+  { id:'BFS',      label:'BFS',    full:'Breadth-First Search',   ds:'Queue (FIFO)',                       h:false, w:false },
+  { id:'DFS',      label:'DFS',    full:'Depth-First Search',     ds:'Stack (LIFO)',                       h:false, w:false },
+  { id:'UCS',      label:'UCS',    full:'Uniform Cost Search',    ds:'Priority Queue (min g)',              h:false, w:true  },
+  { id:'ASTAR',    label:'A*',     full:'A* Search',              ds:'Priority Queue (min f=g+h)',          h:true,  w:true  },
+  { id:'GREEDY',   label:'Greedy', full:'Greedy Best-First',      ds:'Priority Queue (min h)',              h:true,  w:false },
+  { id:'ALPHABETA',label:'α-β',    full:'Alpha-Beta Pruning',     ds:'Recursive DFS (min-max game tree)',   h:false, w:false },
+  { id:'DLS',      label:'DLS',    full:'Depth-Limited Search (limit=2)', ds:'Stack (LIFO, depth-limited)', h:false, w:false },
+  { id:'IDS',      label:'IDS',    full:'Iterative Deepening Search', ds:'Repeated DLS (increasing limit)', h:false, w:false },
+];
+const ALGO_NOTE = {
+  BFS:      'Explores nodes level by level. Uses a FIFO queue. Guarantees shortest path (unweighted).',
+  DFS:      'Goes as deep as possible first. Uses a LIFO stack. Not guaranteed to find shortest path.',
+  UCS:      'Expands the node with lowest accumulated path cost g(n). Priority queue ordered by g.',
+  ASTAR:    'Expands node with lowest f(n) = g(n) + h(n). Optimal if h is admissible.',
+  GREEDY:   'Expands node with lowest heuristic h(n) only. Fast but not optimal.',
+  ALPHABETA:'Min-max search with alpha-beta pruning. MAX nodes maximize, MIN nodes minimize value.',
+  DLS:      'DFS with a depth cutoff of 2. Nodes at depth > 2 are not expanded.',
+  IDS:      'Runs DLS with limit=0,1,2,… until goal found. Combines BFS optimality with DFS space.',
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let G = null;           // graph
+let algo = null;        // selected algo id
+let iters = [];         // computed iterations
+let iterIdx = 0;        // current iteration index
+let userAnswers = [];   // { iter, correct, errors, ... }
+let dsConfirmed = false;
+let dsChosen = null;
+let graphPos0 = {};     // positions for select screen
+let graphPos1 = {};     // positions for quiz screen
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function rnd(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+function shuffle(a) {
+  let b = [...a];
+  for (let i = b.length - 1; i > 0; i--) {
+    let j = rnd(0, i); [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+function setOf(...args) { return new Set(args.flat()); }
+
+// ============================================================
+// GRAPH GENERATOR
+// ============================================================
+function generateGraph() {
+  const letters = 'ABCDEFGHJKLMNPQRST'.split('');
+  const count = rnd(5, 8);
+  const names = shuffle(letters).slice(0, count);
+  const start = names[0];
+  const goal = names[rnd(count - 2, count - 1)];
+
+  const nodes = {};
+  names.forEach(n => { nodes[n] = { name: n, h: rnd(1, 12), neighbors: {} }; });
+  nodes[goal].h = 0;
+
+  const edges = [];
+
+  // Spanning tree
+  const added = [names[0]];
+  for (let i = 1; i < names.length; i++) {
+    const from = added[rnd(0, added.length - 1)];
+    const to = names[i];
+    const w = rnd(1, 9);
+    nodes[from].neighbors[to] = w;
+    nodes[to].neighbors[from] = w;
+    edges.push({ from, to, w });
+    added.push(to);
+  }
+
+  // Extra edges
+  const extras = rnd(1, 3);
+  for (let e = 0; e < extras; e++) {
+    const a = names[rnd(0, names.length - 1)];
+    const b = names[rnd(0, names.length - 1)];
+    if (a !== b && nodes[a].neighbors[b] === undefined) {
+      const w = rnd(1, 9);
+      nodes[a].neighbors[b] = w;
+      nodes[b].neighbors[a] = w;
+      edges.push({ from: a, to: b, w });
+    }
+  }
+  return { nodes, edges, start, goal, names };
+}
+
+function layoutGraph(g, W, H) {
+  const n = g.names.length;
+  const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.36;
+  const pos = {};
+  g.names.forEach((name, i) => {
+    const angle = (2 * Math.PI * i / n) - Math.PI / 2;
+    pos[name] = { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+  });
+  return pos;
+}
+
+function drawGraph(svgId, g, pos, state, showH, showW) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  svg.innerHTML = '';
+  const W = svg.clientWidth || 600;
+  const H = svg.clientHeight || 260;
+  const p = pos || layoutGraph(g, W, H);
+
+  // Edges
+  g.edges.forEach(e => {
+    const p1 = p[e.from], p2 = p[e.to];
+    if (!p1 || !p2) return;
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+    line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+    line.setAttribute('class', 'g-edge');
+    svg.appendChild(line);
+    if (showW) {
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      bg.setAttribute('x', mx - 8); bg.setAttribute('y', my - 8);
+      bg.setAttribute('width', 16); bg.setAttribute('height', 14);
+      bg.setAttribute('rx', 3);
+      bg.setAttribute('fill', 'var(--bg)');
+      svg.appendChild(bg);
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', mx); t.setAttribute('y', my);
+      t.setAttribute('class', 'g-edgelabel');
+      t.setAttribute('dominant-baseline', 'central');
+      t.textContent = e.w;
+      svg.appendChild(t);
+    }
+  });
+
+  // Nodes
+  g.names.forEach(name => {
+    const pt = p[name];
+    if (!pt) return;
+    const nd = g.nodes[name];
+
+    let cls = 'g-node';
+    if (state) {
+      if (state.current === name) cls += ' current';
+      else if (state.visited && state.visited.has(name)) cls += ' visited';
+      else if (state.frontier && state.frontier.includes(name)) cls += ' frontier';
+    }
+    if (name === g.start) cls += ' start';
+    if (name === g.goal) cls += ' goal';
+
+    const grp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    grp.setAttribute('class', cls);
+
+    const circ = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circ.setAttribute('cx', pt.x); circ.setAttribute('cy', pt.y); circ.setAttribute('r', 19);
+    grp.appendChild(circ);
+
+    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    txt.setAttribute('x', pt.x); txt.setAttribute('y', pt.y);
+    txt.textContent = name;
+    grp.appendChild(txt);
+
+    if (showH && nd) {
+      const ht = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      ht.setAttribute('x', pt.x); ht.setAttribute('y', pt.y + 32);
+      ht.setAttribute('class', 'g-hlabel');
+      ht.textContent = 'h=' + nd.h;
+      grp.appendChild(ht);
+    }
+    svg.appendChild(grp);
+  });
+}
+
+// ============================================================
+// ALGORITHM SIMULATORS
+// Returns array of iteration objects
+// ============================================================
+
+function simBFS(g) {
+  const iters = [];
+  const frontier = [g.start];
+  const explored = new Set();
+  let safety = 0;
+  while (frontier.length > 0 && safety++ < 30) {
+    const front_snap = [...frontier];
+    const pop = frontier.shift();
+    if (explored.has(pop)) continue;
+    explored.add(pop);
+    const pushed = [];
+    const isGoal = pop === g.goal;
+    if (!isGoal) {
+      Object.keys(g.nodes[pop].neighbors).sort().forEach(nb => {
+        if (!explored.has(nb) && !frontier.includes(nb)) {
+          frontier.push(nb);
+          pushed.push(nb);
+        }
+      });
+    }
+    iters.push({ pop, pushed, frontier_before: front_snap, frontier_after: [...frontier], visited: new Set(explored), phase: isGoal ? 'goal' : null });
+    if (isGoal) break;
+  }
+  return iters;
+}
+
+function simDFS(g) {
+  const iters = [];
+  const frontier = [g.start];
+  const explored = new Set();
+  let safety = 0;
+  while (frontier.length > 0 && safety++ < 30) {
+    const front_snap = [...frontier];
+    const pop = frontier.pop();
+    if (explored.has(pop)) continue;
+    explored.add(pop);
+    const isGoal = pop === g.goal;
+    const pushed = [];
+    if (!isGoal) {
+      const nbs = Object.keys(g.nodes[pop].neighbors).sort().reverse();
+      nbs.forEach(nb => {
+        if (!explored.has(nb)) { frontier.push(nb); pushed.push(nb); }
+      });
+    }
+    iters.push({ pop, pushed, frontier_before: front_snap, frontier_after: [...frontier], visited: new Set(explored), phase: isGoal ? 'goal' : null });
+    if (isGoal) break;
+  }
+  return iters;
+}
+
+function simUCS(g) {
+  const iters = [];
+  const frontier = [[g.start, 0]]; // [node, g]
+  const explored = new Set();
+  const gCost = { [g.start]: 0 };
+  let safety = 0;
+  while (frontier.length > 0 && safety++ < 30) {
+    frontier.sort((a, b) => a[1] - b[1]);
+    const front_snap = frontier.map(f => f[0] + '(' + f[1] + ')');
+    const [pop, cost] = frontier.shift();
+    if (explored.has(pop)) continue;
+    explored.add(pop);
+    const isGoal = pop === g.goal;
+    const pushed = [];
+    if (!isGoal) {
+      Object.entries(g.nodes[pop].neighbors).forEach(([nb, w]) => {
+        const nc = cost + w;
+        if (!explored.has(nb) && (gCost[nb] === undefined || nc < gCost[nb])) {
+          gCost[nb] = nc;
+          frontier.push([nb, nc]);
+          pushed.push(nb + '(' + nc + ')');
+        }
+      });
+    }
+    iters.push({ pop, pushed, frontier_before: front_snap, frontier_after: frontier.map(f => f[0] + '(' + f[1] + ')'), visited: new Set(explored), phase: isGoal ? 'goal' : null });
+    if (isGoal) break;
+  }
+  return iters;
+}
+
+function simASTAR(g) {
+  const iters = [];
+  const start = g.start;
+  const frontier = [[start, 0, g.nodes[start].h]]; // [node, g, f]
+  const explored = new Set();
+  const gCost = { [start]: 0 };
+  let safety = 0;
+  while (frontier.length > 0 && safety++ < 30) {
+    frontier.sort((a, b) => a[2] - b[2]);
+    const front_snap = frontier.map(f => f[0] + '(f=' + f[2] + ')');
+    const [pop, gc] = frontier.shift();
+    if (explored.has(pop)) continue;
+    explored.add(pop);
+    const isGoal = pop === g.goal;
+    const pushed = [];
+    if (!isGoal) {
+      Object.entries(g.nodes[pop].neighbors).forEach(([nb, w]) => {
+        const ng = gc + w;
+        const nf = ng + g.nodes[nb].h;
+        if (!explored.has(nb) && (gCost[nb] === undefined || ng < gCost[nb])) {
+          gCost[nb] = ng;
+          frontier.push([nb, ng, nf]);
+          pushed.push(nb + '(f=' + nf + ')');
+        }
+      });
+    }
+    iters.push({ pop, pushed, frontier_before: front_snap, frontier_after: frontier.map(f => f[0] + '(f=' + f[2] + ')'), visited: new Set(explored), phase: isGoal ? 'goal' : null });
+    if (isGoal) break;
+  }
+  return iters;
+}
+
+function simGreedy(g) {
+  const iters = [];
+  const frontier = [[g.start, g.nodes[g.start].h]]; // [node, h]
+  const explored = new Set();
+  let safety = 0;
+  while (frontier.length > 0 && safety++ < 30) {
+    frontier.sort((a, b) => a[1] - b[1]);
+    const front_snap = frontier.map(f => f[0] + '(h=' + f[1] + ')');
+    const [pop] = frontier.shift();
+    if (explored.has(pop)) continue;
+    explored.add(pop);
+    const isGoal = pop === g.goal;
+    const pushed = [];
+    if (!isGoal) {
+      Object.keys(g.nodes[pop].neighbors).forEach(nb => {
+        if (!explored.has(nb) && !frontier.find(f => f[0] === nb)) {
+          const h = g.nodes[nb].h;
+          frontier.push([nb, h]);
+          pushed.push(nb + '(h=' + h + ')');
+        }
+      });
+    }
+    iters.push({ pop, pushed, frontier_before: front_snap, frontier_after: frontier.map(f => f[0] + '(h=' + f[1] + ')'), visited: new Set(explored), phase: isGoal ? 'goal' : null });
+    if (isGoal) break;
+  }
+  return iters;
+}
+
+function simDLS(g, limit) {
+  const iters = [];
+  // [node, depth]
+  const frontier = [[g.start, 0]];
+  const explored = new Set();
+  let safety = 0;
+  while (frontier.length > 0 && safety++ < 30) {
+    const front_snap = frontier.map(f => f[0] + '(d=' + f[1] + ')');
+    const item = frontier.pop();
+    const [pop, depth] = item;
+    if (explored.has(pop)) continue;
+    explored.add(pop);
+    const isGoal = pop === g.goal;
+    const pushed = [];
+    if (!isGoal && depth < limit) {
+      const nbs = Object.keys(g.nodes[pop].neighbors).sort().reverse();
+      nbs.forEach(nb => {
+        if (!explored.has(nb)) {
+          frontier.push([nb, depth + 1]);
+          pushed.push(nb + '(d=' + (depth + 1) + ')');
+        }
+      });
+    }
+    iters.push({ pop, pushed, frontier_before: front_snap, frontier_after: frontier.map(f => f[0] + '(d=' + f[1] + ')'), visited: new Set(explored), phase: isGoal ? 'goal' : null, depth, cutoff: (!isGoal && depth >= limit) });
+    if (isGoal) break;
+  }
+  return iters;
+}
+
+function simIDS(g) {
+  let all = [];
+  for (let lim = 0; lim <= 6; lim++) {
+    const round = simDLS(g, lim);
+    const stamped = round.map(it => ({ ...it, idsLimit: lim }));
+    all = all.concat(stamped);
+    if (round.some(it => it.phase === 'goal')) break;
+    if (all.length > 25) break;
+  }
+  return all.slice(0, 25);
+}
+
+function simAlphaBeta(g) {
+  const iters = [];
+  const visited = new Set();
+
+  function dfs(node, depth, alpha, beta, isMax) {
+    if (iters.length > 14) return g.nodes[node].h;
+    visited.add(node);
+    const nbs = Object.keys(g.nodes[node].neighbors);
+    if (depth === 0 || nbs.length === 0 || node === g.goal) {
+      const val = g.nodes[node].h;
+      iters.push({
+        pop: node, pushed: [], frontier_before: [node], frontier_after: [],
+        visited: new Set(visited), abAlpha: alpha, abBeta: beta,
+        abIsMax: isMax, abVal: val, abLeaf: true, phase: node === g.goal ? 'goal' : null
+      });
+      return val;
+    }
+    let best = isMax ? -Infinity : Infinity;
+    for (const nb of nbs) {
+      if (visited.has(nb)) continue;
+      iters.push({
+        pop: node, pushed: [nb], frontier_before: [node + '(α=' + (alpha === -Infinity ? '-∞' : alpha) + ',β=' + (beta === Infinity ? '+∞' : beta) + ')'],
+        frontier_after: [nb], visited: new Set(visited),
+        abAlpha: alpha, abBeta: beta, abIsMax: isMax, abPruned: false
+      });
+      const val = dfs(nb, depth - 1, alpha, beta, !isMax);
+      if (isMax) {
+        best = Math.max(best, val);
+        alpha = Math.max(alpha, best);
+        if (best >= beta) {
+          iters.push({
+            pop: nb, pushed: [], frontier_before: [], frontier_after: [],
+            visited: new Set(visited), abAlpha: alpha, abBeta: beta,
+            abIsMax: !isMax, abPruned: true, pruneType: 'β-cutoff'
+          });
+          break;
+        }
+      } else {
+        best = Math.min(best, val);
+        beta = Math.min(beta, best);
+        if (best <= alpha) {
+          iters.push({
+            pop: nb, pushed: [], frontier_before: [], frontier_after: [],
+            visited: new Set(visited), abAlpha: alpha, abBeta: beta,
+            abIsMax: !isMax, abPruned: true, pruneType: 'α-cutoff'
+          });
+          break;
+        }
+      }
+    }
+    return best;
+  }
+
+  dfs(g.start, 3, -Infinity, Infinity, true);
+  return iters;
+}
+
+function simulate(g, a) {
+  switch (a) {
+    case 'BFS':      return simBFS(g);
+    case 'DFS':      return simDFS(g);
+    case 'UCS':      return simUCS(g);
+    case 'ASTAR':    return simASTAR(g);
+    case 'GREEDY':   return simGreedy(g);
+    case 'DLS':      return simDLS(g, 2);
+    case 'IDS':      return simIDS(g);
+    case 'ALPHABETA':return simAlphaBeta(g);
+  }
+  return [];
+}
+
+// ============================================================
+// UI — SELECT SCREEN
+// ============================================================
+function buildAlgoGrid() {
+  const grid = document.getElementById('algo-grid');
+  grid.innerHTML = '';
+  ALGOS.forEach(a => {
+    const btn = document.createElement('button');
+    btn.className = 'algo-btn';
+    btn.dataset.id = a.id;
+    btn.innerHTML = `<span class="algo-name">${a.label}</span>${a.full}`;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.algo-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      algo = a.id;
+      document.getElementById('btn-start').disabled = false;
+    });
+    grid.appendChild(btn);
+  });
+}
+
+function newGraph() {
+  G = generateGraph();
+  document.getElementById('lbl-start').textContent = G.start;
+  document.getElementById('lbl-goal').textContent = G.goal;
+  setTimeout(() => {
+    const svg = document.getElementById('graph-svg0');
+    graphPos0 = layoutGraph(G, svg.clientWidth || 600, svg.clientHeight || 280);
+    drawGraph('graph-svg0', G, graphPos0, null, false, false);
+  }, 40);
+}
+
+// ============================================================
+// UI — QUIZ SCREEN
+// ============================================================
+function startQuiz() {
+  const meta = ALGOS.find(a => a.id === algo);
+  iters = simulate(G, algo);
+  userAnswers = [];
+  iterIdx = 0;
+  dsConfirmed = false;
+  dsChosen = null;
+
+  document.getElementById('screen-select').style.display = 'none';
+  document.getElementById('screen-iter').style.display = 'block';
+  document.getElementById('iter-title').textContent = meta.full + ' Quiz';
+  document.getElementById('iter-subtitle').textContent = 'Graph: ' + G.start + ' → ' + G.goal + ' | ' + G.names.length + ' nodes';
+  document.getElementById('mode-info').textContent = ALGO_NOTE[algo] || '';
+
+  renderIteration();
+}
+
+function renderIteration() {
+  const it = iters[iterIdx];
+  if (!it) { showSummary(); return; }
+
+  const meta = ALGOS.find(a => a.id === algo);
+  const total = iters.length;
+  document.getElementById('iter-badge').textContent = 'Iter ' + (iterIdx + 1) + ' / ' + total;
+  document.getElementById('iter-num').textContent = iterIdx + 1;
+  document.getElementById('progress-fill').style.width = ((iterIdx / total) * 100) + '%';
+
+  // Graph state: show frontier_before as frontier (before pop)
+  const frontierNodes = it.frontier_before.map(f => f.split('(')[0]);
+  // Mark visited as explored minus the current pop (visited is explored after pop)
+  const visitedSet = new Set([...(it.visited || new Set())]);
+  visitedSet.delete(it.pop); // pop is "current", not yet visited in display
+
+  const state = {
+    visited: visitedSet,
+    frontier: frontierNodes.filter(n => n !== it.pop),
+    current: it.pop,
+  };
+
+  setTimeout(() => {
+    const svg = document.getElementById('graph-svg1');
+    graphPos1 = layoutGraph(G, svg.clientWidth || 600, svg.clientHeight || 260);
+    drawGraph('graph-svg1', G, graphPos1, state, meta.h, meta.w);
+  }, 40);
+
+  // Toast reset
+  const toast = document.getElementById('toast');
+  toast.className = 'toast';
+
+  // DS section
+  const dsSection = document.getElementById('ds-section');
+  if (iterIdx === 0 && !dsConfirmed) {
+    dsSection.style.display = 'block';
+    document.getElementById('ds-algo-name').textContent = meta.full;
+    renderDSChoices();
+  } else {
+    dsSection.style.display = 'none';
+  }
+
+  // AB panel
+  const abPanel = document.getElementById('ab-panel');
+  if (algo === 'ALPHABETA') {
+    abPanel.style.display = 'block';
+    const ai = it.abIsMax !== undefined;
+    document.getElementById('ab-info').innerHTML =
+      'Node: <b>' + it.pop + '</b> | ' +
+      'Player: <b>' + (it.abIsMax ? 'MAX' : 'MIN') + '</b> | ' +
+      'α = <b>' + (it.abAlpha === -Infinity ? '-∞' : it.abAlpha) + '</b> | ' +
+      'β = <b>' + (it.abBeta === Infinity ? '+∞' : it.abBeta) + '</b>' +
+      (it.abPruned ? ' | <span style="color:var(--danger)">⚡ PRUNED (' + (it.pruneType || '') + ')</span>' : '') +
+      (it.abLeaf ? ' | Leaf value = <b>' + it.abVal + '</b>' : '');
+  } else {
+    abPanel.style.display = 'none';
+  }
+
+  // IDS limit label
+  if (algo === 'IDS' && it.idsLimit !== undefined) {
+    document.getElementById('iter-subtitle').textContent =
+      'Graph: ' + G.start + ' → ' + G.goal + ' | DLS limit = ' + it.idsLimit;
+  }
+
+  // Frontier hint
+  const hints = { UCS:'Include g cost: B(3),C(5)', ASTAR:'Include f value: B(f=4),D(f=7)', GREEDY:'Include h value: B(h=3),C(h=5)', DLS:'Include depth: B(d=1),C(d=2)', IDS:'Include depth: B(d=1)' };
+  document.getElementById('frontier-hint').textContent = hints[algo] || 'Enter node names comma-separated.';
+
+  // Pop choices
+  renderPopChoices();
+  renderPushChoices();
+  document.getElementById('frontier-input').value = '';
+}
+
+function renderDSChoices() {
+  const meta = ALGOS.find(a => a.id === algo);
+  const correct = meta.ds;
+  const pool = [
+    'Queue (FIFO)', 'Stack (LIFO)', 'Priority Queue (min g)',
+    'Priority Queue (min f=g+h)', 'Priority Queue (min h)',
+    'Recursive DFS (min-max game tree)', 'Stack (LIFO, depth-limited)',
+    'Repeated DLS (increasing limit)',
+  ];
+  let choices = shuffle(pool.filter(c => c !== correct)).slice(0, 3);
+  choices = shuffle([...choices, correct]);
+  const div = document.getElementById('ds-choices');
+  div.innerHTML = '';
+  choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'ds-btn';
+    btn.textContent = c;
+    btn.addEventListener('click', () => {
+      div.querySelectorAll('.ds-btn').forEach(b => b.classList.remove('chosen'));
+      btn.classList.add('chosen');
+      dsChosen = c;
+    });
+    div.appendChild(btn);
+  });
+}
+
+function renderPopChoices() {
+  const div = document.getElementById('pop-choices');
+  div.innerHTML = '';
+  G.names.forEach(n => {
+    const chip = document.createElement('span');
+    chip.className = 'node-chip';
+    chip.dataset.node = n;
+    chip.textContent = n;
+    chip.addEventListener('click', () => {
+      div.querySelectorAll('.node-chip').forEach(c => c.classList.remove('chosen'));
+      chip.classList.add('chosen');
+    });
+    div.appendChild(chip);
+  });
+}
+
+function renderPushChoices() {
+  const div = document.getElementById('push-choices');
+  div.innerHTML = '';
+  G.names.forEach(n => {
+    const chip = document.createElement('span');
+    chip.className = 'node-chip';
+    chip.dataset.node = n;
+    chip.textContent = n;
+    chip.addEventListener('click', () => chip.classList.toggle('chosen'));
+    div.appendChild(chip);
+  });
+}
+
+// ============================================================
+// ANSWER CHECKING
+// ============================================================
+function checkAnswer() {
+  const it = iters[iterIdx];
+  const errors = [];
+  let allOk = true;
+
+  // DS check (only iter 0, not yet confirmed)
+  let dsOk = true;
+  if (iterIdx === 0 && !dsConfirmed) {
+    const meta = ALGOS.find(a => a.id === algo);
+    if (!dsChosen) {
+      errors.push('Please select the data structure first.');
+      dsOk = false;
+    } else if (dsChosen !== meta.ds) {
+      errors.push('Data structure ✗ — correct answer: ' + meta.ds);
+      dsOk = false;
+    } else {
+      dsConfirmed = true;
+    }
+  }
+
+  // Pop check
+  const popChosen = document.querySelector('#pop-choices .node-chip.chosen');
+  const popNode = popChosen ? popChosen.dataset.node : null;
+  const popOk = popNode === it.pop;
+  if (!popOk) errors.push('Pop ✗ — expected: ' + it.pop + ', got: ' + (popNode || 'none'));
+
+  // Push check
+  const pushChosen = [...document.querySelectorAll('#push-choices .node-chip.chosen')].map(c => c.dataset.node);
+  const expectedPush = it.pushed.map(p => p.split('(')[0]);
+  const pushOk = JSON.stringify([...pushChosen].sort()) === JSON.stringify([...expectedPush].sort());
+  if (!pushOk) errors.push('Push ✗ — expected: [' + expectedPush.join(', ') + '], got: [' + pushChosen.join(', ') + ']');
+
+  // Frontier check
+  const frontInput = document.getElementById('frontier-input').value.trim();
+  const expectedFrontNodes = it.frontier_after.map(f => f.split('(')[0].toUpperCase()).sort().join(',');
+  const userFrontNodes = frontInput.split(',').map(s => s.trim().split('(')[0].toUpperCase()).filter(Boolean).sort().join(',');
+  const frontOk = userFrontNodes === expectedFrontNodes;
+  if (!frontOk) errors.push('Frontier ✗ — expected: [' + it.frontier_after.join(', ') + ']');
+
+  allOk = dsOk && popOk && pushOk && frontOk;
+
+  userAnswers.push({
+    iter: iterIdx,
+    correct: allOk,
+    errors: [...errors],
+    pop: it.pop,
+    pushed: it.pushed,
+    frontier_after: it.frontier_after,
+    ds: ALGOS.find(a => a.id === algo)?.ds,
+    userPop: popNode,
+    userPush: pushChosen,
+    userFront: frontInput,
+  });
+
+  const toast = document.getElementById('toast');
+  if (allOk) {
+    toast.className = 'toast ok show';
+    if (it.phase === 'goal') {
+      toast.textContent = '✓ Correct! Goal ' + it.pop + ' found! Quiz complete.';
+      document.getElementById('progress-fill').style.width = '100%';
+      setTimeout(showSummary, 1200);
+    } else {
+      toast.textContent = '✓ Correct! Moving to next iteration…';
+      setTimeout(() => { iterIdx++; renderIteration(); }, 900);
+    }
+  } else {
+    toast.className = 'toast err show';
+    toast.innerHTML = '<b>Errors found:</b><br>' + errors.map(e => '• ' + e).join('<br>');
+  }
+}
+
+function skipIter() {
+  const it = iters[iterIdx];
+  userAnswers.push({
+    iter: iterIdx,
+    correct: false,
+    skipped: true,
+    pop: it.pop,
+    pushed: it.pushed,
+    frontier_after: it.frontier_after,
+    ds: ALGOS.find(a => a.id === algo)?.ds,
+  });
+  const toast = document.getElementById('toast');
+  toast.className = 'toast warn show';
+  toast.innerHTML =
+    '<b>Correct answer:</b><br>' +
+    '• Pop: <code>' + it.pop + '</code><br>' +
+    '• Push: [' + it.pushed.join(', ') + ']<br>' +
+    '• Frontier after: [' + it.frontier_after.join(', ') + ']';
+  setTimeout(() => { iterIdx++; renderIteration(); }, 2500);
+}
+
+// ============================================================
+// SUMMARY
+// ============================================================
+function showSummary() {
+  document.getElementById('screen-iter').style.display = 'none';
+  document.getElementById('screen-summary').style.display = 'block';
+
+  const correct = userAnswers.filter(a => a.correct).length;
+  const total = userAnswers.length;
+  const pct = total > 0 ? Math.round(correct / total * 100) : 0;
+
+  document.getElementById('score-badge').textContent = correct + '/' + total + ' correct';
+  document.getElementById('score-big').textContent = pct + '%';
+  document.getElementById('score-label').textContent = correct + ' of ' + total + ' iterations answered correctly';
+  document.getElementById('sum-subtitle').textContent =
+    ALGOS.find(a => a.id === algo)?.full + ' | Graph: ' + G.start + ' → ' + G.goal;
+
+  const body = document.getElementById('sum-body');
+  body.innerHTML = '';
+
+  userAnswers.forEach((a, i) => {
+    const div = document.createElement('div');
+    div.className = 'sum-row';
+    const icon = a.correct ? '✅' : a.skipped ? '⤼' : '❌';
+    div.innerHTML =
+      '<div class="sum-icon">' + icon + '</div>' +
+      '<div style="flex:1">' +
+        '<div style="font-size:13px;font-weight:600">Iteration ' + (i + 1) +
+          ': pop <code>' + a.pop + '</code>' +
+          (a.pushed.length ? ' → push [' + a.pushed.join(', ') + ']' : ' (no push)') +
+        '</div>' +
+        '<div class="sum-detail">' +
+          (a.correct
+            ? 'Correct!'
+            : a.skipped
+            ? 'Skipped — frontier after: [' + a.frontier_after.join(', ') + ']'
+            : (a.errors || []).join(' | ')
+          ) +
+        '</div>' +
+      '</div>';
+    body.appendChild(div);
+  });
+
+  // Algorithm explanation
+  const expDiv = document.createElement('div');
+  expDiv.style.cssText = 'margin-top:14px;padding:12px;background:var(--bg2);border-radius:8px;font-size:12px;color:var(--text2);line-height:1.6';
+  expDiv.innerHTML = '<b style="color:var(--text)">Algorithm Notes — ' + ALGOS.find(a => a.id === algo)?.full + ':</b><br>' + ALGO_NOTE[algo];
+  body.appendChild(expDiv);
+}
+
+// ============================================================
+// INIT & EVENT LISTENERS
+// ============================================================
+document.getElementById('btn-new-graph').addEventListener('click', newGraph);
+document.getElementById('btn-start').addEventListener('click', startQuiz);
+document.getElementById('btn-check').addEventListener('click', checkAnswer);
+document.getElementById('btn-skip').addEventListener('click', skipIter);
+document.getElementById('btn-quit').addEventListener('click', showSummary);
+document.getElementById('btn-restart').addEventListener('click', () => {
+  document.getElementById('screen-summary').style.display = 'none';
+  document.getElementById('screen-select').style.display = 'block';
+  algo = null;
+  document.querySelectorAll('.algo-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-start').disabled = true;
+  newGraph();
+});
+document.getElementById('btn-same-algo').addEventListener('click', () => {
+  document.getElementById('screen-summary').style.display = 'none';
+  document.getElementById('screen-select').style.display = 'block';
+  document.querySelectorAll('.algo-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.id === algo);
+  });
+  document.getElementById('btn-start').disabled = false;
+  newGraph();
+});
+
+// Kick off
+buildAlgoGrid();
+newGraph();
+</script>
+</body>
+</html>
